@@ -1,29 +1,86 @@
-# Binaries
+# Binaries for programs and plugins
 crawler
 docs_scraper
 *.exe
+*.exe~
 *.dll
 *.so
 *.dylib
 
-# Test binary
+# Test binaries, build artifacts, and coverage files
 *.test
+*.out
+*.prof
+*.trace
 
-# Output directories
-output/
-docs/
-*-docs/
+# Go build cache
+.cache/
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.coverprofile
+coverage.txt
+coverage.html
+
+# Dependency directories (uncomment if vendoring)
+# vendor/
 
 # Go workspace file
 go.work
+go.work.sum
 
-# IDE
-.vscode/
-.idea/
+# Environment variables
+.env
+.env.local
+.env.*.local
+
+# Build directories
+bin/
+dist/
+build/
+
+# Output directories and markdown files within them
+output/*.md
+docs/
+*-docs/
+
+# Temporary files
+*.tmp
+*.bak
 *.swp
 *.swo
 *~
 
+# IDE and editor files
+.vscode/
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
 # OS files
 .DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
 Thumbs.db
+Desktop.ini
+
+# Debug and profiling
+debug
+__debug_bin
+pprof/
+*.cpu
+*.mem
+
+# Air (live reload)
+tmp/
+.air.toml
+
+# Documentation build
+site/
+_site/

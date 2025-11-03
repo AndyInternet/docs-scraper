@@ -8,6 +8,7 @@ A single-threaded web crawler in Go that downloads documentation websites and co
 - **Scope-aware crawling**: Stays within specified URL paths, never crawls above root
 - **Smart HTML extraction**: Identifies main content areas, removes navigation/headers/footers
 - **Markdown conversion**: Clean markdown with proper code blocks and heading hierarchy
+- **Reverse domain notation**: Filenames use reverse DNS format to prevent conflicts between sites
 - **Link rewriting**: Converts internal links to relative markdown file paths
 - **Idempotent operations**: Only updates files when content actually changes
 - **Progress tracking**: Real-time progress display with statistics
@@ -24,7 +25,7 @@ A single-threaded web crawler in Go that downloads documentation websites and co
 ```bash
 # Clone the repository
 git clone <repository-url>
-cd docs_scraper
+cd docs-scraper
 
 # Install dependencies
 go mod download
@@ -38,15 +39,16 @@ go build -o crawler
 ### Basic Example
 
 ```bash
-./crawler --url https://inngest.com/docs --output ./inngest-docs
+./crawler --url https://inngest.com/docs
 ```
+
+All output is saved to the `./output` directory.
 
 ### With All Options
 
 ```bash
 ./crawler \
   --url https://inngest.com/docs \
-  --output ./docs \
   --delay 1s \
   --user-agent "DocCrawler/1.0" \
   --max-depth 5 \
@@ -57,17 +59,18 @@ go build -o crawler
 
 ## Command Line Options
 
-| Flag | Default | Description |
-|------|---------|-------------|
-| `--url` | (required) | Root URL to crawl |
-| `--output` | `./output` | Output directory for markdown files |
-| `--delay` | `500ms` | Delay between requests (e.g., `1s`, `500ms`) |
-| `--user-agent` | `DocCrawler/1.0` | User agent string for requests |
-| `--max-depth` | `-1` | Maximum crawl depth (-1 for unlimited) |
-| `--exclude` | `""` | Pattern to exclude from crawling |
-| `--verbose` | `false` | Enable verbose logging |
-| `--dry-run` | `false` | List URLs without downloading |
-| `--force` | `false` | Force overwrite existing files |
+All output is always saved to the `./output` directory.
+
+| Flag           | Default          | Description                                  |
+| -------------- | ---------------- | -------------------------------------------- |
+| `--url`        | (required)       | Root URL to crawl                            |
+| `--delay`      | `500ms`          | Delay between requests (e.g., `1s`, `500ms`) |
+| `--user-agent` | `DocCrawler/1.0` | User agent string for requests               |
+| `--max-depth`  | `-1`             | Maximum crawl depth (-1 for unlimited)       |
+| `--exclude`    | `""`             | Pattern to exclude from crawling             |
+| `--verbose`    | `false`          | Enable verbose logging                       |
+| `--dry-run`    | `false`          | List URLs without downloading                |
+| `--force`      | `false`          | Force overwrite existing files               |
 
 ## How It Works
 
@@ -82,16 +85,25 @@ go build -o crawler
 
 ## Output Structure
 
-All markdown files are saved in a flat structure with double underscores (`__`) replacing path separators:
+All markdown files are saved in a flat structure using **reverse domain notation** with double underscores (`__`) as separators. This ensures files from different websites never conflict:
 
 ```
 output/
-├── index.md                           # from /docs
-├── getting-started.md                 # from /docs/getting-started
-├── guides__index.md                   # from /docs/guides
-├── guides__advanced.md                # from /docs/guides/advanced
-├── features__inngest-functions.md    # from /docs/features/inngest-functions
+├── .gitkeep                                                    # Git tracking for directory
+├── com__inngest__www__index.md                               # from https://www.inngest.com/docs
+├── com__inngest__www__getting-started.md                     # from https://www.inngest.com/docs/getting-started
+├── com__inngest__www__guides__index.md                       # from https://www.inngest.com/docs/guides
+├── com__inngest__www__guides__advanced.md                    # from https://www.inngest.com/docs/guides/advanced
+├── com__inngest__www__features__inngest-functions.md        # from https://www.inngest.com/docs/features/inngest-functions
+├── com__example__about.md                                    # from https://example.com/about
 ```
+
+The naming convention follows: `{reversed-domain}__{path-segments}.md`
+
+- Domain components are reversed (e.g., `www.inngest.com` → `com__inngest__www`)
+- Path separators are replaced with `__`
+- The root/index page uses `__index` suffix
+- Ports are removed from the domain (e.g., `localhost:3000` → `localhost`)
 
 ## Examples
 
@@ -152,6 +164,7 @@ Crawl complete:
 ## Idempotency
 
 The crawler compares content hashes before writing files:
+
 - **New files**: Always written
 - **Existing files**: Only updated if content changed
 - **Unchanged files**: Skipped (preserves local modifications)
@@ -169,6 +182,7 @@ The crawler compares content hashes before writing files:
 ### Content Extraction Selectors
 
 The crawler tries these selectors in order to find main content:
+
 1. `main`
 2. `article`
 3. `[role='main']`
@@ -182,11 +196,14 @@ The crawler tries these selectors in order to find main content:
 
 ### Link Rewriting Logic
 
-Internal links are converted to flat markdown filenames:
-- `href="/docs/getting-started"` → `./getting-started.md`
-- `href="/docs/guides/advanced"` → `./guides__advanced.md`
-- `href="/docs/features/inngest-functions"` → `./features__inngest-functions.md`
+Internal links are converted to flat markdown filenames using reverse domain notation:
+
+- `href="/docs/getting-started"` → `./com__inngest__www__getting-started.md`
+- `href="/docs/guides/advanced"` → `./com__inngest__www__guides__advanced.md`
+- `href="/docs/features/inngest-functions"` → `./com__inngest__www__features__inngest-functions.md`
 - `href="https://external.com"` → unchanged (external links preserved)
+
+The domain prefix ensures that internal links point to the correct files even when crawling multiple websites into the same output directory.
 
 ## Limitations
 

@@ -7,8 +7,8 @@ import (
 
 // URLScope manages URL filtering and validation
 type URLScope struct {
-	rootURL    *url.URL
-	rootPath   string
+	rootURL        *url.URL
+	rootPath       string
 	excludePattern string
 }
 
@@ -31,8 +31,8 @@ func NewURLScope(rootURLStr, excludePattern string) (*URLScope, error) {
 	}
 
 	return &URLScope{
-		rootURL:    rootURL,
-		rootPath:   rootPath,
+		rootURL:        rootURL,
+		rootPath:       rootPath,
 		excludePattern: excludePattern,
 	}, nil
 }
@@ -98,32 +98,49 @@ func (s *URLScope) Normalize(targetURL string) (string, error) {
 }
 
 // ToFilePath converts a URL to a local file path with flat structure
+// Format: reverse domain notation + path with __ separators
+// Example: https://www.inngest.com/docs/local-development -> com__inngest__www__docs__local-development.md
 func (s *URLScope) ToFilePath(targetURL string) string {
 	parsed, err := url.Parse(targetURL)
 	if err != nil {
 		return ""
 	}
 
+	// Extract and reverse the domain (reverse DNS notation)
+	host := parsed.Host
+	// Remove port if present
+	if colonIdx := strings.Index(host, ":"); colonIdx != -1 {
+		host = host[:colonIdx]
+	}
+
+	// Split host by dots and reverse
+	parts := strings.Split(host, ".")
+	for i, j := 0, len(parts)-1; i < j; i, j = i+1, j-1 {
+		parts[i], parts[j] = parts[j], parts[i]
+	}
+	reversedHost := strings.Join(parts, "__")
+
 	// Get path relative to root
 	relPath := strings.TrimPrefix(parsed.Path, strings.TrimSuffix(s.rootPath, "/"))
-
-	// Clean up the path
 	relPath = strings.TrimPrefix(relPath, "/")
 
-	// Handle root/index case
+	// Build the final filename
+	var filename string
 	if relPath == "" {
-		return "index.md"
+		// Root/index case
+		filename = reversedHost + "__index"
+	} else {
+		// Replace path separators with double underscores
+		flatPath := strings.ReplaceAll(relPath, "/", "__")
+		filename = reversedHost + "__" + flatPath
 	}
-
-	// Replace path separators with double underscores for flat structure
-	flatPath := strings.ReplaceAll(relPath, "/", "__")
 
 	// Add .md extension if not present
-	if !strings.HasSuffix(flatPath, ".md") {
-		flatPath += ".md"
+	if !strings.HasSuffix(filename, ".md") {
+		filename += ".md"
 	}
 
-	return flatPath
+	return filename
 }
 
 // GetRootURL returns the root URL

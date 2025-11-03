@@ -60,7 +60,7 @@ func NewCrawler(config Config) (*Crawler, error) {
 	}
 
 	converter := NewMarkdownConverter()
-	storage, err := NewStorage(config.Output, config.Force)
+	storage, err := NewStorage("./output", config.Force)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create storage: %w", err)
 	}

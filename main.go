@@ -10,7 +10,6 @@ import (
 
 type Config struct {
 	URL       string
-	Output    string
 	Delay     time.Duration
 	UserAgent string
 	Verbose   bool
@@ -24,7 +23,6 @@ func main() {
 	config := Config{}
 
 	flag.StringVar(&config.URL, "url", "", "Root URL to crawl (required)")
-	flag.StringVar(&config.Output, "output", "./output", "Output directory for markdown files")
 	flag.DurationVar(&config.Delay, "delay", 500*time.Millisecond, "Delay between requests")
 	flag.StringVar(&config.UserAgent, "user-agent", "DocCrawler/1.0", "User agent string")
 	flag.BoolVar(&config.Verbose, "verbose", false, "Enable verbose logging")
